@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tech Talks Event Schedule</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+        .container {
+            max-width: 900px;
+            margin: 20px auto;
+            background-color: #fff;
+            padding: 20px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+        }
+        h1, h2 {
+            color: #0056b3;
+            text-align: center;
+        }
+        .search-container {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .search-container input[type="text"] {
+            padding: 10px;
+            width: 70%;
+            max-width: 400px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        .schedule-item {
+            background-color: #f9f9f9;
+            border: 1px solid #eee;
+            margin-bottom: 10px;
+            padding: 15px;
+            border-radius: 5px;
+            display: flex;
+            align-items: flex-start;
+        }
+        .schedule-item.talk {
+            border-left: 5px solid #007bff;
+        }
+        .schedule-item.break {
+            background-color: #e9ecef;
+            border-left: 5px solid #6c757d;
+            font-style: italic;
+        }
+        .schedule-time {
+            font-weight: bold;
+            flex-shrink: 0;
+            width: 120px;
+            margin-right: 15px;
+            text-align: right;
+        }
+        .schedule-details {
+            flex-grow: 1;
+        }
+        .schedule-details h3 {
+            margin-top: 0;
+            margin-bottom: 5px;
+            color: #007bff;
+        }
+        .schedule-details p {
+            margin-bottom: 5px;
+        }
+        .schedule-details .speakers {
+            font-weight: bold;
+            color: #555;
+        }
+        .schedule-details .category {
+            font-size: 0.9em;
+            color: #0056b3;
+            margin-top: 5px;
+        }
+        .schedule-details .description {
+            font-size: 0.9em;
+            line-height: 1.5;
+            color: #666;
+            margin-top: 10px;
+        }
+        .no-results {
+            text-align: center;
+            padding: 20px;
+            color: #888;
+        }
+
+        @media (max-width: 600px) {
+            .schedule-item {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+            }
+            .schedule-time {
+                width: 100%;
+                margin-right: 0;
+                margin-bottom: 10px;
+                text-align: center;
+            }
+            .search-container input[type="text"] {
+                width: 90%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Tech Talks Event Schedule</h1>
+        <div class="search-container">
+            <input type="text" id="categorySearch" placeholder="Search by category (e.g., AI, Cloud Native)">
+        </div>
+        <div id="schedule"></div>
+    </div>
+
+    <script>
+        const talksData = [
+            {
+                "title": "Introduction to Quantum Computing",
+                "speakers": ["Dr. Alice Smith"],
+                "category": ["Quantum", "Physics", "Future Tech"],
+                "duration": 60, // minutes
+                "description": "An overview of the fundamentals of quantum computing and its potential applications."
+            },
+            {
+                "title": "Advancements in AI/ML for Healthcare",
+                "speakers": ["Dr. Bob Johnson", "Dr. Carol White"],
+                "category": ["AI", "Machine Learning", "Healthcare"],
+                "duration": 60,
+                "description": "Exploring the latest breakthroughs in AI and machine learning applied to medical diagnostics and treatment."
+            },
+            {
+                "title": "Secure Microservices with Istio",
+                "speakers": ["David Green"],
+                "category": ["Cloud Native", "Security", "DevOps"],
+                "duration": 60,
+                "description": "Learn how to secure your microservices architecture using Istio service mesh."
+            },
+            {
+                "title": "Building Scalable Web Applications with WebAssembly",
+                "speakers": ["Eve Black"],
+                "category": ["Web Development", "Performance", "Frontend"],
+                "duration": 60,
+                "description": "A deep dive into using WebAssembly to enhance the performance and capabilities of web applications."
+            },
+            {
+                "title": "Data Engineering Best Practices in the Cloud",
+                "speakers": ["Frank Blue"],
+                "category": ["Data Engineering", "Cloud", "Big Data"],
+                "duration": 60,
+                "description": "Discover best practices for designing and implementing robust data pipelines in cloud environments."
+            },
+            {
+                "title": "The Future of Augmented Reality Development",
+                "speakers": ["Grace Red"],
+                "category": ["Augmented Reality", "Mobile Development", "Immersive Tech"],
+                "duration": 60,
+                "description": "An insight into the evolving landscape of AR development and what to expect in the coming years."
+            }
+        ];
+
+        const eventStartTime = new Date();
+        eventStartTime.setHours(10, 0, 0, 0); // Event starts at 10:00 AM
+
+        function formatTime(date) {
+            return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function generateSchedule(filterCategory = '') {
+            const schedule = [];
+            let currentTime = new Date(eventStartTime);
+            let talkIndex = 0;
+
+            const filteredTalks = talksData.filter(talk =>
+                filterCategory === '' || talk.category.some(cat => cat.toLowerCase().includes(filterCategory.toLowerCase()))
+            );
+
+            // If talks are filtered, ensure breaks still align with original schedule or are re-calculated
+            // For simplicity and adherence to "single track" nature, let's keep original breaks
+            // and just filter talks within their slots.
+
+            while (talkIndex < talksData.length) {
+                // Add a talk
+                const talkEndTime = new Date(currentTime.getTime() + talksData[talkIndex].duration * 60 * 1000);
+                const talk = {
+                    type: 'talk',
+                    startTime: formatTime(currentTime),
+                    endTime: formatTime(talkEndTime),
+                    data: talksData[talkIndex]
+                };
+                schedule.push(talk);
+                currentTime = talkEndTime;
+
+                talkIndex++;
+
+                // Add transition, if not the last talk and not before lunch
+                if (talkIndex < talksData.length) {
+                    const transitionEndTime = new Date(currentTime.getTime() + 10 * 60 * 1000); // 10 mins transition
+                    schedule.push({
+                        type: 'transition',
+                        startTime: formatTime(currentTime),
+                        endTime: formatTime(transitionEndTime),
+                        title: 'Transition'
+                    });
+                    currentTime = transitionEndTime;
+                }
+
+                // Insert lunch break after the third talk
+                if (talkIndex === 3) {
+                    const lunchEndTime = new Date(currentTime.getTime() + 60 * 60 * 1000); // 1 hour lunch
+                    schedule.push({
+                        type: 'break',
+                        startTime: formatTime(currentTime),
+                        endTime: formatTime(lunchEndTime),
+                        title: 'Lunch Break'
+                    });
+                    currentTime = lunchEndTime;
+
+                    // Add a transition after lunch break if there are more talks
+                    if (talkIndex < talksData.length) {
+                         const postLunchTransitionEndTime = new Date(currentTime.getTime() + 10 * 60 * 1000); // 10 mins transition
+                        schedule.push({
+                            type: 'transition',
+                            startTime: formatTime(currentTime),
+                            endTime: formatTime(postLunchTransitionEndTime),
+                            title: 'Transition'
+                        });
+                        currentTime = postLunchTransitionEndTime;
+                    }
+                }
+            }
+            return schedule;
+        }
+
+        function renderSchedule(filter = '') {
+            const scheduleContainer = document.getElementById('schedule');
+            scheduleContainer.innerHTML = ''; // Clear previous schedule
+
+            const fullSchedule = generateSchedule(); // Generate the full schedule to maintain timings
+            const filteredTalks = talksData.filter(talk =>
+                filter === '' || talk.category.some(cat => cat.toLowerCase().includes(filter.toLowerCase()))
+            );
+            const filteredTalkTitles = new Set(filteredTalks.map(talk => talk.title));
+
+
+            if (filteredTalks.length === 0 && filter !== '') {
+                scheduleContainer.innerHTML = '<div class="no-results">No talks found for this category.</div>';
+                return;
+            }
+
+            fullSchedule.forEach(item => {
+                const scheduleItemDiv = document.createElement('div');
+                scheduleItemDiv.classList.add('schedule-item');
+
+                const timeDiv = document.createElement('div');
+                timeDiv.classList.add('schedule-time');
+                timeDiv.textContent = `${item.startTime} - ${item.endTime}`;
+
+                const detailsDiv = document.createElement('div');
+                detailsDiv.classList.add('schedule-details');
+
+                if (item.type === 'talk') {
+                    if (filteredTalkTitles.has(item.data.title)) {
+                        scheduleItemDiv.classList.add('talk');
+                        detailsDiv.innerHTML = `
+                            <h3>${item.data.title}</h3>
+                            <p class="speakers">${item.data.speakers.join(' & ')}</p>
+                            <p class="category">Categories: ${item.data.category.join(', ')}</p>
+                            <p class="description">${item.data.description}</p>
+                        `;
+                        scheduleItemDiv.appendChild(timeDiv);
+                        scheduleItemDiv.appendChild(detailsDiv);
+                        scheduleContainer.appendChild(scheduleItemDiv);
+                    }
+                } else if (item.type === 'break') {
+                    scheduleItemDiv.classList.add('break');
+                    detailsDiv.innerHTML = `<h3>${item.title}</h3>`;
+                    scheduleItemDiv.appendChild(timeDiv);
+                    scheduleItemDiv.appendChild(detailsDiv);
+                    scheduleContainer.appendChild(scheduleItemDiv);
+                } else if (item.type === 'transition') {
+                    // Transitions are silent in the display unless filtered
+                    // For a cleaner look, transitions are not explicitly shown as blocks unless filtered
+                    // For now, let's just make sure they affect timing but aren't rendered as separate blocks unless they are specifically searched.
+                    // Given the request, I will not display transitions as separate blocks, but they are accounted for in timing.
+                    // If no talk is displayed in a slot because of filtering, the transition time will still be used.
+                }
+            });
+            // Re-render transitions when filtering by ensuring the filter logic is applied consistently
+            // to show talks that match and hide those that don't.
+            // If all talks are filtered out, only show breaks.
+        }
+
+        // Initial render
+        renderSchedule();
+
+        // Search functionality
+        document.getElementById('categorySearch').addEventListener('keyup', (event) => {
+            renderSchedule(event.target.value);
+        });
+
+    </script>
+</body>
+</html>
